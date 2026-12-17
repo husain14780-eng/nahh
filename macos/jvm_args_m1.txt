@@ -1,0 +1,8 @@
+# Recommended ARM64 Java 25 JVM args for MacBook Air M1 (8GB-16GB UMA, macOS Sequoia 15)
+--enable-native-access=ALL-UNNAMED
+-Xms4G
+-Xmx4G
+-XX:+UseZGC
+-XX:+AlwaysPreTouch
+-XX:+DisableExplicitGC
+-XX:+UnlockExperimentalVMOptions

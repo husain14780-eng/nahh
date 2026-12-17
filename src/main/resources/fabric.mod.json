@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "macshade",
+  "version": "${version}",
+  "name": "MacShade",
+  "description": "Max-FPS custom Apple Metal 3.2 shader loader for Apple Silicon (M1+) on macOS Sequoia 15+: FP16 shaders, HSR early-Z opaque pass, 30% render scale + MetalFX, frame interpolation, 5-chunk LOD, 17/15 distances, and a dedicated Sodium Video Settings page.",
+  "authors": [
+    "MacShade"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.macshade.MacShadeClient"
+    ],
+    "sodium:config_api_user": [
+      "dev.macshade.MacShadeSodiumConfig"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "sodium": ">=0.9.4",
+    "sodium-extra": ">=0.9.9"
+  }
+}

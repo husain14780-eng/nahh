@@ -1,0 +1,64 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'CaffeineMC'
+        url = 'https://maven.caffeinemc.net/releases'
+    }
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    compileOnly "net.caffeinemc:sodium-fabric-api:${project.sodium_api_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+
+tasks.register('buildMetalNative', Exec) {
+    onlyIf { System.getProperty('os.name').toLowerCase().contains('mac') }
+    workingDir = file('native')
+    commandLine 'bash', 'build_dylib.sh'
+}
+
+jar {
+    dependsOn tasks.named('buildMetalNative')
+    from('native/build') {
+        include 'libmacshade_metal.dylib'
+        into 'natives/macos-arm64'
+    }
+    from('default_pack') {
+        into 'assets/macshade/default_pack'
+    }
+}

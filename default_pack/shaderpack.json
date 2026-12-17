@@ -1,0 +1,11 @@
+{
+  "id": "default_m1",
+  "name": "MacShade M1 Max-FPS Final (FP16 + HSR + 30% MetalFX + FrameGen + 5c LOD)",
+  "version": "1.0.0",
+  "target": "macos-arm64-metal3",
+  "metalSource": "terrain.metal",
+  "frameGenSource": "framegen.metal",
+  "vertexFunction": "ms_terrain_vert",
+  "opaqueFragmentFunction": "ms_terrain_opaque_frag",
+  "cutoutFragmentFunction": "ms_terrain_cutout_frag"
+}
