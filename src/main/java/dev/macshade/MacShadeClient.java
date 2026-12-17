@@ -3,7 +3,7 @@ package dev.macshade;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -72,14 +72,14 @@ public final class MacShadeClient implements ClientModInitializer {
             packManager.loadAndCompile(config.activePack, bridge);
         }
 
-        KeyMapping reloadKey = KeyBindingHelper.registerKeyMapping(new KeyMapping(
-                "key.macshade.reload", InputConstants.Type.KEYSYM, InputConstants.KEY_R, KeyMapping.Category.MISC
+        KeyMapping reloadKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.macshade.reload", InputConstants.KEY_R, KeyMapping.Category.MISC
         ));
-        KeyMapping toggleKey = KeyBindingHelper.registerKeyMapping(new KeyMapping(
-                "key.macshade.toggle", InputConstants.Type.KEYSYM, InputConstants.KEY_K, KeyMapping.Category.MISC
+        KeyMapping toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.macshade.toggle", InputConstants.KEY_K, KeyMapping.Category.MISC
         ));
-        KeyMapping frameGenKey = KeyBindingHelper.registerKeyMapping(new KeyMapping(
-                "key.macshade.framegen", InputConstants.Type.KEYSYM, InputConstants.KEY_G, KeyMapping.Category.MISC
+        KeyMapping frameGenKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.macshade.framegen", InputConstants.KEY_G, KeyMapping.Category.MISC
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -97,9 +97,8 @@ public final class MacShadeClient implements ClientModInitializer {
                 bridge.setFrameGenMode(config.frameGenQuality);
                 boolean ok = packManager.loadAndCompile(config.activePack, bridge);
                 if (client.player != null) {
-                    client.player.displayClientMessage(
-                            Component.literal(ok ? "[MacShade] Reloaded: " + config.activePack : "[MacShade] Reload failed"),
-                            true
+                    client.player.sendOverlayMessage(
+                            Component.literal(ok ? "[MacShade] Reloaded: " + config.activePack : "[MacShade] Reload failed")
                     );
                 }
             }
@@ -108,9 +107,8 @@ public final class MacShadeClient implements ClientModInitializer {
                 config.enableShaders = !config.enableShaders;
                 config.save(configPath);
                 if (client.player != null) {
-                    client.player.displayClientMessage(
-                            Component.literal("[MacShade] Shaders " + (config.enableShaders ? "ON" : "OFF")),
-                            true
+                    client.player.sendOverlayMessage(
+                            Component.literal("[MacShade] Shaders " + (config.enableShaders ? "ON" : "OFF"))
                     );
                 }
             }
@@ -119,9 +117,8 @@ public final class MacShadeClient implements ClientModInitializer {
                 config.enableFrameGen = !config.enableFrameGen;
                 config.save(configPath);
                 if (client.player != null) {
-                    client.player.displayClientMessage(
-                            Component.literal("[MacShade] Frame Gen " + (config.enableFrameGen ? "ON" : "OFF")),
-                            true
+                    client.player.sendOverlayMessage(
+                            Component.literal("[MacShade] Frame Gen " + (config.enableFrameGen ? "ON" : "OFF"))
                     );
                 }
             }
@@ -158,7 +155,7 @@ public final class MacShadeClient implements ClientModInitializer {
 
                 // Wrap elapsed daily in double precision before converting to float to prevent shader sin() drift
                 float elapsed = (float) (((System.nanoTime() - startNanos) * 1e-9) % 86400.0);
-                float sunAngle = (client.level.getDayTime() % 24000L) / 24000.0f * (float) (Math.PI * 2.0);
+                float sunAngle = (client.level.getLevelData().getGameTime() % 24000L) / 24000.0f * (float) (Math.PI * 2.0);
                 float rain = client.level.getRainLevel(1.0f);
 
                 float sx = (float) Math.cos(sunAngle);
