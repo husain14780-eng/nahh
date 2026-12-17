@@ -1,6 +1,7 @@
 package dev.macshade;
 
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
+import net.caffeinemc.mods.sodium.api.config.StorageEventHandler;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -27,7 +28,7 @@ public final class MacShadeSodiumConfig implements ConfigEntryPoint {
 
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
-        final Runnable saveAndApply = MacShadeClient::applyConfigFromUI;
+        final StorageEventHandler saveAndApply = MacShadeClient::applyConfigFromUI;
 
         builder.registerOwnModOptions()
                 .setName("MacShade")
