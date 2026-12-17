@@ -1,0 +1,25 @@
+# Gradle & Fabric Loom
+.gradle/
+build/
+run/
+out/
+*.jar
+
+# Native build outputs
+native/build/
+*.dylib
+*.air
+*.metallib
+
+# macOS clutter
+.DS_Store
+__MACOSX/
+._*
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project

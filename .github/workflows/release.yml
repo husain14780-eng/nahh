@@ -1,0 +1,57 @@
+name: Release MacShade
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish GitHub Release
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build native Metal 3.2 library
+        working-directory: native
+        run: |
+          chmod +x build_dylib.sh
+          bash build_dylib.sh
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+
+      - name: Build Fabric mod JAR
+        run: |
+          if [ -x ./gradlew ]; then
+            ./gradlew build -x buildMetalNative --no-daemon
+          else
+            gradle build -x buildMetalNative --no-daemon
+          fi
+
+      - name: Generate SHA-256 checksums
+        run: |
+          mkdir -p release_assets
+          cp build/libs/*.jar release_assets/
+          cp native/build/libmacshade_metal.dylib release_assets/
+          cp macos/jvm_args_m1.txt release_assets/
+          (cd release_assets && shasum -a 256 * > SHA256SUMS.txt)
+          ls -lh release_assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release_assets/*

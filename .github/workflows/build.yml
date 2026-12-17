@@ -1,0 +1,105 @@
+name: Build MacShade (macOS Sequoia 15 ARM64)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-native:
+    name: Build Native Metal 3.2 Library & Verify MSL Shaders
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show macOS & Xcode environment
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version || true
+          clang --version
+
+      - name: Compile libmacshade_metal.dylib (Apple M1 arm64, macOS 15.0+)
+        working-directory: native
+        run: |
+          chmod +x build_dylib.sh
+          bash build_dylib.sh
+
+      - name: Verify Mach-O architecture and deployment target
+        run: |
+          lipo -info native/build/libmacshade_metal.dylib
+          otool -L native/build/libmacshade_metal.dylib
+
+      - name: Offline-compile default Metal 3.2 shaders (syntax & type check)
+        run: |
+          if xcrun -sdk macosx --find metal >/dev/null 2>&1; then
+            mkdir -p native/build/shaders
+            xcrun -sdk macosx metal -std=metal3.2 -mmacosx-version-min=15.0 -O3 -ffast-math \
+              -c default_pack/terrain.metal -o native/build/shaders/terrain.air
+            xcrun -sdk macosx metal -std=metal3.2 -mmacosx-version-min=15.0 -O3 -ffast-math \
+              -c default_pack/framegen.metal -o native/build/shaders/framegen.air
+            xcrun -sdk macosx metallib native/build/shaders/terrain.air native/build/shaders/framegen.air \
+              -o native/build/shaders/default_m1.metallib
+            ls -lh native/build/shaders/default_m1.metallib
+          else
+            echo "::notice::Metal offline compiler (metal) not installed on this runner; skipping .air/.metallib check."
+          fi
+
+      - name: Upload native dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmacshade-metal-macos-arm64
+          path: native/build/libmacshade_metal.dylib
+          if-no-files-found: error
+
+  build-mod:
+    name: Build Fabric Mod JAR (Java 25)
+    needs: build-native
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download native Metal dylib
+        uses: actions/download-artifact@v4
+        with:
+          name: libmacshade-metal-macos-arm64
+          path: native/build
+
+      - name: Set up Java 25 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14'
+
+      - name: Build Fabric mod JAR
+        run: |
+          if [ -x ./gradlew ]; then
+            ./gradlew build -x buildMetalNative --no-daemon
+          else
+            gradle build -x buildMetalNative --no-daemon
+          fi
+
+      - name: Upload mod JAR artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macshade-fabric-jars
+          path: |
+            build/libs/*.jar
+            !build/libs/*-dev.jar
+          if-no-files-found: error

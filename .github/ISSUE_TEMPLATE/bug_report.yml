@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a crash, rendering glitch, or performance issue on Apple Silicon.
+labels: ["bug"]
+body:
+  - type: input
+    id: mac_model
+    attributes:
+      label: Mac model & RAM
+      placeholder: MacBook Air M1 (8GB)
+    validations:
+      required: true
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS version
+      placeholder: macOS Sequoia 15.x
+    validations:
+      required: true
+  - type: input
+    id: mc_versions
+    attributes:
+      label: Minecraft / Fabric / Sodium versions
+      placeholder: MC 26.4, Fabric Loader 0.20.1, Sodium 0.9.4
+    validations:
+      required: true
+  - type: dropdown
+    id: framegen_mode
+    attributes:
+      label: Frame Gen quality mode
+      options:
+        - "Off"
+        - "0 — Ultra-Fast 2-tap"
+        - "1 — Balanced Edge-Aware"
+        - "2 — Quality Neighborhood-Clamped"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue, steps to reproduce, and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs / config (`config/macshade.json`)
+      render: text
