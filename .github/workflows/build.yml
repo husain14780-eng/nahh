@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build-native:
     name: Build Native Metal 3.2 Library & Verify MSL Shaders
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -65,7 +65,7 @@ jobs:
   build-mod:
     name: Build Fabric Mod JAR (Java 25)
     needs: build-native
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
