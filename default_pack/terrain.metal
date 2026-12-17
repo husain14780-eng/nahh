@@ -117,7 +117,7 @@ vertex VertexOut ms_terrain_vert(
     out.clipPos  = clip;
     out.uv       = in.uv;
     out.color    = in.color;
-    out.normal   = fast::normalize(in.normal);
+    out.normal   = half3(normalize(float3(in.normal)));
     out.viewDist = dist;
     out.blockTag = in.blockTag;
     return out;
