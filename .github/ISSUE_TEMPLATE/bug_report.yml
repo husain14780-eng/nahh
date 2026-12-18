@@ -1,48 +1,31 @@
-name: Bug Report
-description: Report a crash, rendering glitch, or performance issue on Apple Silicon.
-labels: ["bug"]
+name: Bug report
+description: Something is broken or looks wrong
 body:
   - type: input
-    id: mac_model
+    id: version
     attributes:
-      label: Mac model & RAM
-      placeholder: MacBook Air M1 (8GB)
+      label: Pure Metal version
+      description: The Pure Metal line on the F3 screen shows renderer, GPU and upscaler.
     validations:
       required: true
   - type: input
-    id: macos_version
+    id: system
     attributes:
-      label: macOS version
-      placeholder: macOS Sequoia 15.x
+      label: Mac model and macOS version
     validations:
       required: true
   - type: input
-    id: mc_versions
+    id: mods
     attributes:
-      label: Minecraft / Fabric / Sodium versions
-      placeholder: MC 26.4, Fabric Loader 0.20.1, Sodium 0.9.4
-    validations:
-      required: true
-  - type: dropdown
-    id: framegen_mode
-    attributes:
-      label: Frame Gen quality mode
-      options:
-        - "Off"
-        - "0 — Ultra-Fast 2-tap"
-        - "1 — Balanced Edge-Aware"
-        - "2 — Quality Neighborhood-Clamped"
-    validations:
-      required: false
+      label: Minecraft version, loader and version (Fabric or NeoForge), Sodium version if installed, and other mods
   - type: textarea
-    id: description
+    id: what
     attributes:
-      label: What happened?
-      description: Describe the issue, steps to reproduce, and expected behavior.
+      label: What happened, and what did you expect
     validations:
       required: true
   - type: textarea
-    id: logs
+    id: log
     attributes:
-      label: Relevant logs / config (`config/macshade.json`)
-      render: text
+      label: latest.log or crash report
+      description: Paste it or attach the file.

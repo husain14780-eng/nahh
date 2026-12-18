@@ -1,0 +1,13 @@
+{
+  "id": "golden_ray",
+  "name": "MacShade Golden Hour Rays",
+  "preset": "ULTRA",
+  "shadowsEverywhere": true,
+  "waterSSR": true,
+  "waterSSRSteps": 64,
+  "leafBloom": true,
+  "shaftBoost": 2.35,
+  "bloomBoost": 1.9,
+  "vibrantVisuals": true,
+  "vibrantIntensity": 115
+}

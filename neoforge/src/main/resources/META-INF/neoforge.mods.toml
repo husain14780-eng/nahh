@@ -1,0 +1,41 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Apache-2.0"
+issueTrackerURL = "https://github.com/imCinq/pure-metal/issues"
+
+[[mods]]
+modId = "puremetal"
+version = "${version}"
+displayName = "Pure Metal"
+displayURL = "https://github.com/imCinq/pure-metal"
+iconFile = "assets/puremetal/icon.png"
+# Prism reads only logoFile. NeoForge warns about logoFile only when iconFile and bannerFile are both missing.
+logoFile = "assets/puremetal/icon.png"
+authors = "imCinq"
+description = '''Native Apple Metal renderer for Minecraft Java on Apple Silicon Macs: higher FPS and steadier frame times than OpenGL, works with Sodium & Distant Horizons, with optional render scaling, MetalFX and built-in shaders.'''
+
+[[mixins]]
+config = "puremetal.mixins.json"
+
+[[mixins]]
+config = "puremetal.optional.mixins.json"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
+[[dependencies.puremetal]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.4.0.2-beta,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.puremetal]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.4,26.5-beta)"
+ordering = "NONE"
+side = "CLIENT"
+
+[modproperties.puremetal]
+"sodium:config_api_user" = "io.github.imcinq.puremetal.scale.SodiumScaleOptions"

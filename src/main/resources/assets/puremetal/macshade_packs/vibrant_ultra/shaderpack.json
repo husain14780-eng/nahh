@@ -1,0 +1,13 @@
+{
+  "id": "vibrant_ultra",
+  "name": "MacShade Vibrant Ultra",
+  "preset": "ULTRA",
+  "shadowsEverywhere": true,
+  "waterSSR": true,
+  "waterSSRSteps": 96,
+  "leafBloom": true,
+  "shaftBoost": 1.85,
+  "bloomBoost": 1.65,
+  "vibrantVisuals": true,
+  "vibrantIntensity": 125
+}

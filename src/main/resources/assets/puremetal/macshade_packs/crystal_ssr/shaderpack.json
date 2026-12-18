@@ -1,0 +1,13 @@
+{
+  "id": "crystal_ssr",
+  "name": "MacShade Crystal Water SSR",
+  "preset": "ULTRA",
+  "shadowsEverywhere": true,
+  "waterSSR": true,
+  "waterSSRSteps": 96,
+  "leafBloom": true,
+  "shaftBoost": 1.4,
+  "bloomBoost": 1.3,
+  "vibrantVisuals": true,
+  "vibrantIntensity": 95
+}

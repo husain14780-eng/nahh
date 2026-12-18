@@ -1,30 +1,21 @@
 {
   "schemaVersion": 1,
-  "id": "macshade",
+  "id": "puremetal",
   "version": "${version}",
-  "name": "MacShade",
-  "description": "Max-FPS custom Apple Metal 3.2 shader loader for Apple Silicon (M1+) on macOS Sequoia 15+: FP16 shaders, HSR early-Z opaque pass, 30% render scale + MetalFX, frame interpolation, 5-chunk LOD, 17/15 distances, and a dedicated Sodium Video Settings page.",
-  "authors": [
-    "MacShade"
-  ],
-  "license": "MIT",
+  "name": "Pure Metal",
+  "description": "Native Apple Metal renderer for Minecraft Java on Apple Silicon Macs: higher FPS and steadier frame times than OpenGL, works with Sodium & Distant Horizons, with optional render scaling, MetalFX and built-in shaders.",
+  "authors": ["imCinq"],
+  "license": "Apache-2.0",
+  "contact": {
+    "homepage": "https://github.com/imCinq/pure-metal",
+    "sources": "https://github.com/imCinq/pure-metal",
+    "issues": "https://github.com/imCinq/pure-metal/issues"
+  },
+  "icon": "assets/puremetal/icon.png",
   "environment": "client",
-  "entrypoints": {
-    "client": [
-      "dev.macshade.MacShadeClient"
-    ],
-    "sodium:config_api_user": [
-      "dev.macshade.MacShadeSodiumConfig"
-    ]
-  },
-  "depends": {
-    "fabricloader": ">=0.20.1",
-    "minecraft": "~26.4",
-    "java": ">=25",
-    "fabric-api": "*"
-  },
-  "suggests": {
-    "sodium": ">=0.9.4",
-    "sodium-extra": ">=0.9.9"
-  }
+  "entrypoints": { "sodium:config_api_user": ["io.github.imcinq.puremetal.scale.SodiumScaleOptions"] },
+  "accessWidener": "puremetal.accesswidener",
+  "mixins": ["puremetal.mixins.json", "puremetal.optional.mixins.json"],
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "26.4", "java": ">=25" },
+  "suggests": { "sodium": "*" }
 }

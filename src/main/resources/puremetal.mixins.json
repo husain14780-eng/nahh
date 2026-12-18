@@ -1,0 +1,30 @@
+{
+  "required": true,
+  "package": "io.github.imcinq.puremetal.mixin",
+  "plugin": "io.github.imcinq.puremetal.mixin.PureMetalMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "compat.DistantHorizonsApiMixin",
+    "compat.DistantHorizonsCloudMixin",
+    "PreferredGraphicsApiMixin",
+    "OptionsSaveMixin",
+    "OptionInstanceAccessor",
+    "RenderTargetMixin",
+    "GameRendererMixin",
+    "GameRendererJitterMixin",
+    "VideoSettingsScreenMixin",
+    "OptionsSubScreenAccessor",
+    "DebugScreenEntriesMixin",
+    "DebugScreenEntryListMixin",
+    "LevelRendererAccessor",
+    "FrontendRenderPassAccessor",
+    "FrontendRenderPassFormatMixin",
+    "LevelRendererReactiveMixin",
+    "SkyRendererTiltMixin",
+    "SkyRendererSkyMixin",
+    "KeyboardShadersIsolateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,25 +1,10 @@
-# Gradle & Fabric Loom
-.gradle/
 build/
+.gradle/
 run/
+run-neoforge/
 out/
-*.jar
-
-# Native build outputs
-native/build/
-*.dylib
-*.air
-*.metallib
-
-# macOS clutter
-.DS_Store
-__MACOSX/
-._*
-
-# IDEs
-.idea/
 *.iml
-.vscode/
-.settings/
-.classpath
-.project
+.idea/
+.DS_Store
+__pycache__/
+logs/
