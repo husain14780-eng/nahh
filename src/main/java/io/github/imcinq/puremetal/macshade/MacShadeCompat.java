@@ -1,8 +1,8 @@
 package io.github.imcinq.puremetal.macshade;
 
+import io.github.imcinq.puremetal.ModPlatform;
 import io.github.imcinq.puremetal.lod.TerrainLodConfig;
 import io.github.imcinq.puremetal.visual.Shaders;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import org.slf4j.Logger;
@@ -31,19 +31,15 @@ public final class MacShadeCompat {
     public static void detect() {
         if (detected) return;
         detected = true;
-        FabricLoader loader = FabricLoader.getInstance();
+        ModPlatform loader = ModPlatform.get();
         sodiumLoaded = loader.isModLoaded("sodium");
         sodiumExtraLoaded = loader.isModLoaded("sodium-extra");
         if (sodiumLoaded) {
-            String ver = loader.getModContainer("sodium")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("unknown");
+            String ver = loader.mod("sodium").map(ModPlatform.ModMeta::version).orElse("unknown");
             LOGGER.info("MacShade detected Sodium {} — keeping Sodium terrain meshing active.", ver);
         }
         if (sodiumExtraLoaded) {
-            String ver = loader.getModContainer("sodium-extra")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("unknown");
+            String ver = loader.mod("sodium-extra").map(ModPlatform.ModMeta::version).orElse("unknown");
             LOGGER.info("MacShade detected Sodium Extra {} — respecting extra/fog settings.", ver);
         }
     }
