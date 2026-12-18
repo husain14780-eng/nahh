@@ -108,6 +108,7 @@ public final class CloudModel {
 
     private boolean havePrev;
     private double prevSeconds;
+    private double prevMacCubeSize = -1.0;
     private double prevCamX;
     private double prevCamY;
     private double prevCamZ;
@@ -206,10 +207,13 @@ public final class CloudModel {
         shadowOriginX = Math.floor(cx / texel) * texel - SHADOW_EXTENT * 0.5;
         shadowOriginZ = Math.floor(cz / texel) * texel - SHADOW_EXTENT * 0.5;
         // History reset: first frame, preset change, camera cut, time or weather jump, cloud height change, resize (render scale), a gap in the clock.
+        double curCube = io.github.imcinq.puremetal.macshade.MacShadeTuning.effectiveCloudCubeSize();
+        boolean cubeChanged = curCube != prevMacCubeSize;
+        prevMacCubeSize = curCube;
         double dx = camX - prevCamX;
         double dy = camY - prevCamY;
         double dz = camZ - prevCamZ;
-        reset = !havePrev || timeGap || generation != prevGeneration || high != prevHigh || halfRes != prevHalf || dx * dx + dy * dy + dz * dz > 32.0 * 32.0
+        reset = cubeChanged || !havePrev || timeGap || generation != prevGeneration || high != prevHigh || halfRes != prevHalf || dx * dx + dy * dy + dz * dz > 32.0 * 32.0
             || angleDegrees(sunDir, prevSunDir) > 1.0 || Math.abs(r - prevRain) > 0.05 || Math.abs(th - prevThunder) > 0.05 || cloudHeight != prevCloudHeight
             || traceWidth != prevTraceW || traceHeight != prevTraceH || fullWidth != prevFullW || fullHeight != prevFullH;
         if (!havePrev) {

@@ -466,7 +466,17 @@ public final class SkyModel {
         out[3] = (float)Math.min(sat, VIBRANCE_MAX);
         out[7] = (float)shade;
         out[8] = (float)contrast;
-        out[9] = out[10] = out[11] = 0.0F;
+        out[9] = io.github.imcinq.puremetal.macshade.MacShadeTurbo.vibrantVisuals()
+            ? Math.clamp(io.github.imcinq.puremetal.macshade.MacShadeTurbo.vibrantIntensity() / 100.0F, 0.0F, 1.5F)
+            : 0.0F;
+        out[10] = Math.clamp(io.github.imcinq.puremetal.macshade.MacShadeTuning.warmth() / 100.0F, 0.0F, 0.40F);
+        float macExp = Math.clamp(io.github.imcinq.puremetal.macshade.MacShadeTuning.exposure() / 100.0F, 0.60F, 1.60F);
+        float engOffset = switch (io.github.imcinq.puremetal.macshade.MacShadeTuning.shaderEngine()) {
+            case PURE_METAL -> 0.0F;
+            case MACSHADE_ORIGINAL -> 2.0F;
+            case COMPLEMENTARY_REIMAGINED -> 4.0F;
+        };
+        out[11] = engOffset + macExp;
     }
 
     static double lumaOf(final double[] c) {

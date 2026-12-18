@@ -16,10 +16,27 @@ import java.util.Properties;
  * with zero JNI changes required.
  */
 public final class MacShadeTuning {
+    public enum ShaderEngine {
+        PURE_METAL("Pure Metal Shader"),
+        MACSHADE_ORIGINAL("MacShade Original (Custom)"),
+        COMPLEMENTARY_REIMAGINED("Complementary Reimagined (Metal)");
+
+        private final String label;
+
+        ShaderEngine(final String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
     public enum CloudMode {
         MINECRAFT_VANILLA("Minecraft Vanilla"),
         PURE_METAL("Pure Metal Volumetric"),
         MACSHADE_HYPER("MacShade Voxel Cubes"),
+        UNBOUND_CLOUDS("Complementary Unbound Clouds"),
         OFF("Off");
 
         private final String label;
@@ -32,6 +49,9 @@ public final class MacShadeTuning {
             return label;
         }
     }
+
+    // --- Shader Engine ---
+    private static volatile ShaderEngine shaderEngine = readShaderEngine();
 
     // --- Clouds ---
     private static volatile CloudMode cloudMode = readCloudMode();
@@ -84,7 +104,71 @@ public final class MacShadeTuning {
     private static volatile boolean enableFrameGen = readBool("macEnableFrameGen", true);
     private static volatile int frameGenBlend = readInt("macFrameGenBlend", 50, 0, 100);
 
+    // --- Complementary Unbound Settings (persisted pack preferences) ---
+    public enum AuroraStyle {
+        OFF("Off"),
+        REIMAGINED("Reimagined (Blocky)"),
+        UNBOUND("Unbound (Smooth)");
+        private final String label;
+        AuroraStyle(final String label) { this.label = label; }
+        public String label() { return label; }
+    }
+
+    public enum RainbowMode {
+        OFF("Off"),
+        AFTER_RAIN("After Rain"),
+        ALWAYS("Always");
+        private final String label;
+        RainbowMode(final String label) { this.label = label; }
+        public String label() { return label; }
+    }
+
+    private static volatile int compTonemapContrast = readInt("compTonemapContrast", 105, 80, 140);
+    private static volatile int compSaturation = readInt("compSaturation", 100, 0, 200);
+    private static volatile int compCaveLift = readInt("compCaveLift", 100, 0, 200);
+    private static volatile AuroraStyle compAuroraStyle = parseEnum(readString("compAuroraStyle"), AuroraStyle.UNBOUND);
+    private static volatile boolean compNightNebula = readBool("compNightNebula", true);
+    private static volatile int compNebulaIntensity = readInt("compNebulaIntensity", 100, 0, 200);
+    private static volatile int compStarAmount = readInt("compStarAmount", 2, 0, 4);
+    private static volatile RainbowMode compRainbowMode = parseEnum(readString("compRainbowMode"), RainbowMode.AFTER_RAIN);
+    private static volatile int compBloomFog = readInt("compBloomFog", 100, 0, 200);
+    private static volatile int compLensFlare = readInt("compLensFlare", 100, 0, 200);
+    private static volatile boolean compRainPuddles = readBool("compRainPuddles", true);
+    private static volatile int compHandSway = readInt("compHandSway", 1, 0, 3);
+    private static volatile boolean compWorldOutline = readBool("compWorldOutline", false);
+    private static volatile boolean compDarkOutline = readBool("compDarkOutline", false);
+    private static volatile int compChromaticAberration = readInt("compChromaticAberration", 0, 0, 100);
+    private static volatile int compVignette = readInt("compVignette", 20, 0, 100);
+    private static volatile int compMotionBlur = readInt("compMotionBlur", 0, 0, 100);
+    private static volatile boolean compSnowyWorld = readBool("compSnowyWorld", false);
+
     private MacShadeTuning() {
+    }
+
+    private static ShaderEngine readShaderEngine() {
+        Properties p = ScaleConfig.readProperties();
+        if (p == null) {
+            return ShaderEngine.MACSHADE_ORIGINAL;
+        }
+        String raw = p.getProperty("macShaderEngine");
+        if (raw == null) {
+            return ShaderEngine.MACSHADE_ORIGINAL;
+        }
+        try {
+            return ShaderEngine.valueOf(raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return ShaderEngine.MACSHADE_ORIGINAL;
+        }
+    }
+
+    public static ShaderEngine shaderEngine() {
+        return shaderEngine;
+    }
+
+    public static void setShaderEngine(final ShaderEngine value) {
+        if (ScaleConfig.benchLocked() || value == null) return;
+        shaderEngine = value;
+        ScaleConfig.writeProperties(p -> p.setProperty("macShaderEngine", value.name()));
     }
 
     private static CloudMode readCloudMode() {
@@ -133,16 +217,20 @@ public final class MacShadeTuning {
         if (ScaleConfig.benchLocked() || value == null) return;
         cloudMode = value;
         ScaleConfig.writeProperties(p -> p.setProperty("macCloudMode", value.name()));
-        if (value == CloudMode.OFF) {
+        if (value == CloudMode.OFF || value == CloudMode.MINECRAFT_VANILLA) {
             Shaders.setToggle(Shaders.Toggle.CLOUDS, false);
-        } else if (value == CloudMode.PURE_METAL || value == CloudMode.MACSHADE_HYPER) {
+        } else {
+            Shaders.Preset cur = Shaders.preset();
+            if (cur == Shaders.Preset.OFF || cur == Shaders.Preset.LOW) {
+                Shaders.setPreset(Shaders.Preset.HIGH);
+            }
             Shaders.setToggle(Shaders.Toggle.CLOUDS, true);
         }
     }
 
     /** True when Pure Metal's volumetric cloud shader should draw (false lets Minecraft's own clouds render). */
     public static boolean useVolumetricClouds() {
-        return cloudMode == CloudMode.PURE_METAL || cloudMode == CloudMode.MACSHADE_HYPER;
+        return cloudMode == CloudMode.PURE_METAL || cloudMode == CloudMode.MACSHADE_HYPER || cloudMode == CloudMode.UNBOUND_CLOUDS;
     }
 
     public static int cloudCoverage() { return cloudCoverage; }
@@ -175,12 +263,12 @@ public final class MacShadeTuning {
 
     // Effective cloud multipliers (MacShade Hyper-Cumulus gives dramatic layered clouds out of the box)
     public static double effectiveCloudCoverageMul() {
-        double base = cloudMode == CloudMode.MACSHADE_HYPER ? 1.32 : 1.0;
+        double base = cloudMode == CloudMode.UNBOUND_CLOUDS ? 1.24 : (cloudMode == CloudMode.MACSHADE_HYPER ? 1.32 : 1.0);
         return base * (cloudCoverage / 100.0);
     }
 
     public static double effectiveCloudThicknessMul() {
-        double base = cloudMode == CloudMode.MACSHADE_HYPER ? 1.55 : 1.0;
+        double base = cloudMode == CloudMode.UNBOUND_CLOUDS ? 1.85 : (cloudMode == CloudMode.MACSHADE_HYPER ? 1.55 : 1.0);
         return base * (cloudThickness / 100.0);
     }
 
@@ -202,7 +290,7 @@ public final class MacShadeTuning {
 
     /** Cube size in blocks passed to native cl_density (cam.w): > 0 enables MacShade 3D Voxel-Cube clouds. */
     public static double effectiveCloudCubeSize() {
-        return cloudMode == CloudMode.MACSHADE_HYPER ? (double) cloudCubeSize : 0.0;
+        return cloudMode == CloudMode.MACSHADE_HYPER ? (double) cloudCubeSize : (cloudMode == CloudMode.UNBOUND_CLOUDS ? -1.0 : 0.0);
     }
 
     public static double effectiveCloudShadowMul() {
@@ -498,5 +586,138 @@ public final class MacShadeTuning {
         if (ScaleConfig.benchLocked()) return;
         frameGenBlend = Math.clamp(v, 0, 100);
         saveInt("macFrameGenBlend", frameGenBlend);
+    }
+
+
+    private static String readString(final String key) {
+        Properties p = ScaleConfig.readProperties();
+        return p == null ? null : p.getProperty(key);
+    }
+
+    // --- Complementary Unbound getters/setters ---
+    public static int compTonemapContrast() { return compTonemapContrast; }
+    public static void setCompTonemapContrast(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compTonemapContrast = Math.clamp(v, 80, 140);
+        saveInt("compTonemapContrast", compTonemapContrast);
+    }
+
+    public static int compSaturation() { return compSaturation; }
+    public static void setCompSaturation(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compSaturation = Math.clamp(v, 0, 200);
+        saveInt("compSaturation", compSaturation);
+    }
+
+    public static int compCaveLift() { return compCaveLift; }
+    public static void setCompCaveLift(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compCaveLift = Math.clamp(v, 0, 200);
+        saveInt("compCaveLift", compCaveLift);
+    }
+
+    public static AuroraStyle compAuroraStyle() { return compAuroraStyle; }
+    public static void setCompAuroraStyle(final AuroraStyle v) {
+        if (ScaleConfig.benchLocked() || v == null) return;
+        compAuroraStyle = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compAuroraStyle", v.name()));
+    }
+
+    public static boolean compNightNebula() { return compNightNebula; }
+    public static void setCompNightNebula(final boolean v) {
+        if (ScaleConfig.benchLocked()) return;
+        compNightNebula = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compNightNebula", Boolean.toString(v)));
+    }
+
+    public static int compNebulaIntensity() { return compNebulaIntensity; }
+    public static void setCompNebulaIntensity(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compNebulaIntensity = Math.clamp(v, 0, 200);
+        saveInt("compNebulaIntensity", compNebulaIntensity);
+    }
+
+    public static int compStarAmount() { return compStarAmount; }
+    public static void setCompStarAmount(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compStarAmount = Math.clamp(v, 0, 4);
+        saveInt("compStarAmount", compStarAmount);
+    }
+
+    public static RainbowMode compRainbowMode() { return compRainbowMode; }
+    public static void setCompRainbowMode(final RainbowMode v) {
+        if (ScaleConfig.benchLocked() || v == null) return;
+        compRainbowMode = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compRainbowMode", v.name()));
+    }
+
+    public static int compBloomFog() { return compBloomFog; }
+    public static void setCompBloomFog(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compBloomFog = Math.clamp(v, 0, 200);
+        saveInt("compBloomFog", compBloomFog);
+    }
+
+    public static int compLensFlare() { return compLensFlare; }
+    public static void setCompLensFlare(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compLensFlare = Math.clamp(v, 0, 200);
+        saveInt("compLensFlare", compLensFlare);
+    }
+
+    public static boolean compRainPuddles() { return compRainPuddles; }
+    public static void setCompRainPuddles(final boolean v) {
+        if (ScaleConfig.benchLocked()) return;
+        compRainPuddles = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compRainPuddles", Boolean.toString(v)));
+    }
+
+    public static int compHandSway() { return compHandSway; }
+    public static void setCompHandSway(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compHandSway = Math.clamp(v, 0, 3);
+        saveInt("compHandSway", compHandSway);
+    }
+
+    public static boolean compWorldOutline() { return compWorldOutline; }
+    public static void setCompWorldOutline(final boolean v) {
+        if (ScaleConfig.benchLocked()) return;
+        compWorldOutline = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compWorldOutline", Boolean.toString(v)));
+    }
+
+    public static boolean compDarkOutline() { return compDarkOutline; }
+    public static void setCompDarkOutline(final boolean v) {
+        if (ScaleConfig.benchLocked()) return;
+        compDarkOutline = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compDarkOutline", Boolean.toString(v)));
+    }
+
+    public static int compChromaticAberration() { return compChromaticAberration; }
+    public static void setCompChromaticAberration(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compChromaticAberration = Math.clamp(v, 0, 100);
+        saveInt("compChromaticAberration", compChromaticAberration);
+    }
+
+    public static int compVignette() { return compVignette; }
+    public static void setCompVignette(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compVignette = Math.clamp(v, 0, 100);
+        saveInt("compVignette", compVignette);
+    }
+
+    public static int compMotionBlur() { return compMotionBlur; }
+    public static void setCompMotionBlur(final int v) {
+        if (ScaleConfig.benchLocked()) return;
+        compMotionBlur = Math.clamp(v, 0, 100);
+        saveInt("compMotionBlur", compMotionBlur);
+    }
+
+    public static boolean compSnowyWorld() { return compSnowyWorld; }
+    public static void setCompSnowyWorld(final boolean v) {
+        if (ScaleConfig.benchLocked()) return;
+        compSnowyWorld = v;
+        ScaleConfig.writeProperties(p -> p.setProperty("compSnowyWorld", Boolean.toString(v)));
     }
 }

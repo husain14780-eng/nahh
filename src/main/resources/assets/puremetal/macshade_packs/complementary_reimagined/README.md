@@ -1,0 +1,77 @@
+# Complementary Unbound — Metal Port Pack
+
+- **Version:** `3.1-unbound-metal-final`
+- **Total `.metal` files:** 64 (63 modules + `complementary_unbound_all.metal`)
+
+## Live-wired in Pure Metal
+- `src/main/native/puremetal.m`: `DoCompTonemap` (Lottes 2016 `float3`), `DoBSLColorSaturation` (`float3`), cool cave/dark lift, `Unbound` billowing volumetric clouds & matching shadows (`c.cam.w < -0.5`), `MacShade Voxel Cubes` (`c.cam.w > 0.5`), `T > 0.01` early-out.
+- `SunModel.java`: Complementary `sunColor()` / `ambient()` curves.
+- `AtmosModel.java`: Complementary `COMPOSITE1` light shaft colors.
+- `SkyModel.java`: Live `grade[9..11]` exposure, warmth, vibrant intensity, and engine selector.
+- `CloudModel.java`: `UNBOUND_CLOUDS` mode (1.85x slab thickness, 1.24x coverage).
+
+## Modules Included
+- `anisotropic_filter.metal`
+- `aurora_borealis.metal`
+- `blocklight_colors.metal`
+- `bloom.metal`
+- `bloom_fog.metal`
+- `border_fog.metal`
+- `chromatic_aberration.metal`
+- `cloud_colors.metal`
+- `cloud_shadows.metal`
+- `clouds_reimagined.metal`
+- `clouds_unbound.metal`
+- `coated_textures.metal`
+- `color_multipliers.metal`
+- `colored_light_fog.metal`
+- `common_math.metal`
+- `complementary_reimagined.metal`
+- `complementary_unbound_all.metal`
+- `connected_glass.metal`
+- `custom_emission.metal`
+- `dark_outline.metal`
+- `distant_light_bokeh.metal`
+- `dither.metal`
+- `ender_beams.metal`
+- `ender_stars.metal`
+- `fxaa311.metal`
+- `generated_normals.metal`
+- `ggx_specular.metal`
+- `hand_sway.metal`
+- `held_lighting.metal`
+- `lens_flare.metal`
+- `light_ambient_colors.metal`
+- `main_lighting.metal`
+- `minimum_lighting.metal`
+- `moon_phase.metal`
+- `motion_blur.metal`
+- `nether_storm.metal`
+- `night_nebula.metal`
+- `pixelation.metal`
+- `player_ray_tracer.metal`
+- `pom_effects.metal`
+- `rain_puddles.metal`
+- `rainbow.metal`
+- `reflection_background.metal`
+- `reflection_blur_filter.metal`
+- `reflections.metal`
+- `refraction.metal`
+- `reprojection.metal`
+- `shadow_sampling.metal`
+- `sky_colors.metal`
+- `sky_gradient.metal`
+- `smooth_lighting.metal`
+- `snowy_world.metal`
+- `stars.metal`
+- `taa_catmull_rom.metal`
+- `taa_jitter.metal`
+- `tonemap_unbound.metal`
+- `translucent_tweaks.metal`
+- `vignette.metal`
+- `volumetric_light.metal`
+- `water_fog.metal`
+- `water_reimagined.metal`
+- `waving_blocks.metal`
+- `world_outline.metal`
+- `world_space_ref.metal`

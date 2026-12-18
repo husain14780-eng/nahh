@@ -14235,12 +14235,50 @@ fragment float pm_cl_shadow_fs(ClV in [[stage_in]], texture3d<float> shape [[tex
             float cv = saturate(covX + (weather.sample(cl_rep, wUV).x - 0.5) * covY);
             if (cv > 0.0) {
                 if (pr0 > 0.0) {
-                    float e0 = shape.sample(cl_rep, sUV0).x - (1.0 - cv * pr0);
-                    if (e0 > 0.0) tau += saturate(e0 * 10.0) * (0.75 + 0.25 * hn0);
+                    float3 uv0 = sUV0;
+                    if (c.cam.w > 0.5) {
+                        float3 cell = float3(c.cam.w * c.scales.x, c.cam.w * c.scales.x, c.cam.w * c.scales.y);
+                        uv0 = (floor(sUV0 / max(cell, float3(1e-5))) + 0.5) * cell;
+                    }
+                    float e0;
+                    if (c.cam.w < -0.5) {
+                        float s0a = shape.sample(cl_rep, uv0).x;
+                        float t0 = 1.0 - cv * pr0;
+                        float su0Max = s0a * 0.68 + 0.32;
+                        if (su0Max * su0Max * 1.28 <= t0) {
+                            e0 = -1.0;
+                        } else {
+                            float s0b = shape.sample(cl_rep, float3(uv0.xy * 2.15, uv0.z * 1.45)).x;
+                            float su0 = s0a * 0.68 + s0b * 0.32;
+                            e0 = (su0 * su0 * 1.28) - t0;
+                        }
+                    } else {
+                        e0 = shape.sample(cl_rep, uv0).x - (1.0 - cv * pr0);
+                    }
+                    if (e0 > 0.0) tau += saturate(e0 * (c.cam.w > 0.5 ? 14.0 : (c.cam.w < -0.5 ? 12.0 : 10.0))) * (0.75 + 0.25 * hn0);
                 }
                 if (pr1 > 0.0) {
-                    float e1 = shape.sample(cl_rep, sUV1).x - (1.0 - cv * pr1);
-                    if (e1 > 0.0) tau += saturate(e1 * 10.0) * (0.75 + 0.25 * hn1);
+                    float3 uv1 = sUV1;
+                    if (c.cam.w > 0.5) {
+                        float3 cell = float3(c.cam.w * c.scales.x, c.cam.w * c.scales.x, c.cam.w * c.scales.y);
+                        uv1 = (floor(sUV1 / max(cell, float3(1e-5))) + 0.5) * cell;
+                    }
+                    float e1;
+                    if (c.cam.w < -0.5) {
+                        float s1a = shape.sample(cl_rep, uv1).x;
+                        float t1 = 1.0 - cv * pr1;
+                        float su1Max = s1a * 0.68 + 0.32;
+                        if (su1Max * su1Max * 1.28 <= t1) {
+                            e1 = -1.0;
+                        } else {
+                            float s1b = shape.sample(cl_rep, float3(uv1.xy * 2.15, uv1.z * 1.45)).x;
+                            float su1 = s1a * 0.68 + s1b * 0.32;
+                            e1 = (su1 * su1 * 1.28) - t1;
+                        }
+                    } else {
+                        e1 = shape.sample(cl_rep, uv1).x - (1.0 - cv * pr1);
+                    }
+                    if (e1 > 0.0) tau += saturate(e1 * (c.cam.w > 0.5 ? 14.0 : (c.cam.w < -0.5 ? 12.0 : 10.0))) * (0.75 + 0.25 * hn1);
                 }
             }
         }
@@ -14415,7 +14453,7 @@ fragment ClTraceOut pm_cl_trace_fs(ClV in [[stage_in]], texture2d<float, access:
         uint empty = 0u;
         uint fineSteps = 0u;
         uint budget = n + 64u;
-        for (uint i = 0u; i < budget && t < t1; i++) {
+        for (uint i = 0u; i < budget && t < t1 && T > 0.01; i++) {
             float coarseSt = t < 120.0 ? min(ds, 10.0) : ds;
             float st = fine ? min(dsf, max(t * 0.02, 2.0)) : coarseSt;
             float3 p = dir * t;
@@ -14430,9 +14468,40 @@ fragment ClTraceOut pm_cl_trace_fs(ClV in [[stage_in]], texture2d<float, access:
                     float cv = saturate(c.cov.x + (w - 0.5) * c.cov.y) * (1.0 - 0.35 * smoothstep(3000.0, 8000.0, t));
                     float prof = cv * pr;
                     if (prof > 0.0) {
-                        float e = shape.sample(cl_rep, float3(nx * c.scales.x, h * c.scales.y)).x - (1.0 - prof);
+                        float e;
+                        float cubeMask = 1.0;
+                        float detW = c.cov.w * (1.0 - smoothstep(1500.0, 4000.0, t));
+                        if (c.cam.w > 0.5) {
+                            // MacShade 3D Voxel-Cube Cloud Model (runs directly inside pm_cl_trace_fs!)
+                            float cs = c.cam.w;
+                            float2 gn = (floor(nx / cs) + 0.5) * cs;
+                            float gh = (floor(h / cs) + 0.5) * cs;
+                            float ghn = clamp((gh - c.slab.x) * fr.ambBot.w, 0.0, 1.0);
+                            float gprof = cv * cl_profile(ghn);
+                            e = gprof > 0.0 ? (shape.sample(cl_rep, float3(gn * c.scales.x, gh * c.scales.y)).x - (1.0 - gprof)) : -1.0;
+                            if (e > 0.0) {
+                                float3 local = abs(fract(float3(nx.x, h, nx.y) / cs) - 0.5);
+                                float boxDist = max(local.x, max(local.y, local.z));
+                                cubeMask = 1.0 - smoothstep(0.42, 0.495, boxDist);
+                                if (cubeMask <= 0.001) e = -1.0;
+                            }
+                            detW = 0.0;
+                        } else if (c.cam.w < -0.5) {
+                            // Complementary Unbound Cloud Model: soft multi-octave billowing density (pow2 rolloff)
+                            float s1 = shape.sample(cl_rep, float3(nx * c.scales.x, h * c.scales.y)).x;
+                            float thresh = 1.0 - prof;
+                            float suMax = s1 * 0.68 + 0.32;
+                            if (suMax * suMax * 1.28 <= thresh) {
+                                e = -1.0;
+                            } else {
+                                float s2 = shape.sample(cl_rep, float3(nx * (c.scales.x * 2.15), h * (c.scales.y * 1.45))).x;
+                                float su = s1 * 0.68 + s2 * 0.32;
+                                e = (su * su * 1.28) - thresh;
+                            }
+                        } else {
+                            e = shape.sample(cl_rep, float3(nx * c.scales.x, h * c.scales.y)).x - (1.0 - prof);
+                        }
                         if (e > 0.0) {
-                            float detW = c.cov.w * (1.0 - smoothstep(1500.0, 4000.0, t));
                             if (detW > 0.0 && hn > 0.3) {
                                 float erode = 0.06 * detW * smoothstep(0.3, 0.9, hn);
                                 if (e - erode <= ((!fine && t < 2500.0 && fineSteps < 48u) ? 0.0 : (1.0 / 12.0))) {
@@ -14455,7 +14524,7 @@ fragment ClTraceOut pm_cl_trace_fs(ClV in [[stage_in]], texture2d<float, access:
                                     float dn = float(detail.sample(cl_rep, float3(nx * c.scales.z, h * c.scales.z)).x);
                                     base *= 1.0 - detW * (1.0 - base * 0.65) * dn;
                                 }
-                                float dens = base * (0.75 + 0.25 * hn);
+                                float dens = (c.cam.w > 0.5 ? saturate(e * 18.0) * cubeMask * (0.85 + 0.15 * hn) : base * (0.75 + 0.25 * hn));
                                 if (dens > 0.0) {
                                     hit = true;
                                     float sig = dens * c.cov.z;
@@ -18031,21 +18100,70 @@ static NSString *const SHADERS_GRADE_FAST_SHADER =
      "    x *= 1.0 + shade * g.coolDelta.rgb;\n"
      "  }\n"
      "  half3 xh = max(half3(x), half3(0.0h));\n"
-     "  half vib = half(g.tone.w);\n"
-     "  if (vib > half(0.0h)) {\n"
+     "  half rawW = half(g.tone.w);\n"
+     "  bool compReim = g.tone.w >= 9.9f;\n"
+     "  bool macOrig = !compReim && g.tone.w < 0.0f;\n"
+     "  half vib = half(compReim ? (g.tone.w - 10.0f) : (macOrig ? (-g.tone.w - 0.001f) : g.tone.w));\n"
+     "  half3 filmic;\n"
+     "  if (compReim) {\n"
+     "    float3 cc = max(x, float3(0.0));\n"
+     "    float cLuma = dot(cc, float3(0.2126, 0.7152, 0.0722));\n"
+     "    float3 colA = pow(cc, float3(1.05));\n"
+     "    float3 cOut = colA / fma(colA, float3(0.91903845), float3(0.71865969));\n"
+     "    cOut = max(cOut, float3(0.0));\n"
+     "    cOut = select(1.055 * pow(cOut, float3(1.0 / 2.4)) - 0.055, 12.92 * cOut, cOut < float3(0.0031308));\n"
+     "    float dLift = smoothstep(0.1, 0.0, cLuma);\n"
+     "    cOut = mix(cOut, pow(cc, float3(1.0 / 2.2)), dLift * 0.75);\n"
+     "    cOut = mix(cOut, float3(1.0), smoothstep(0.0, 16.0, cLuma));\n"
+     "    float dSat = smoothstep(0.1, 0.0, cLuma);\n"
+     "    cOut = mix(cOut, float3(dot(cOut, float3(0.2126, 0.7152, 0.0722))), dSat * 0.25);\n"
+     "    cOut = saturate(cOut);\n"
+     "    float crSat = 1.07 + float(vib) * 0.18;\n"
+     "    float crVib = 1.0 + float(vib) * 0.22;\n"
+     "    float gVib = (cOut.r + cOut.g + cOut.b) * (1.0 / 3.0);\n"
+     "    float mnC = min(cOut.r, min(cOut.g, cOut.b));\n"
+     "    float mxC = max(cOut.r, max(cOut.g, cOut.b));\n"
+     "    float sC = (1.0 - (mxC - mnC)) * (1.0 - mxC) * gVib * 5.0;\n"
+     "    float3 ltC = float3((mnC + mxC) * 0.5);\n"
+     "    cOut = mix(cOut, mix(cOut, ltC, 1.0 - crVib), sC);\n"
+     "    cOut = mix(cOut, ltC, (1.0 - ltC) * (2.0 - crVib) * 0.5 * abs(crVib - 1.0));\n"
+     "    cOut = saturate(cOut * crSat - gVib * (crSat - 1.0));\n"
+     "    float lumC = dot(cOut, float3(0.2126, 0.7152, 0.0722));\n"
+     "    float minLift = (1.0 - smoothstep(0.0, 0.14, lumC)) * 0.012;\n"
+     "    cOut = saturate(cOut + minLift * float3(0.45, 0.475, 0.60));\n"
+     "    filmic = half3(cOut);\n"
+     "  } else if (macOrig) {\n"
      "    half lv = dot(xh, half3(0.2126h, 0.7152h, 0.0722h));\n"
      "    half mxv = max(xh.r, max(xh.g, xh.b));\n"
      "    half mnv = min(xh.r, min(xh.g, xh.b));\n"
      "    half satv = (mxv - mnv) / max(mxv, half(1e-3h));\n"
-     "    xh = max(mix(half3(lv), xh, half(1.0h) + vib * half(0.32h) * (half(1.0h) - satv)), half3(0.0h));\n"
-     "    half hi = smoothstep(half(0.32h), half(0.90h), lv);\n"
-     "    half lo = half(1.0h) - smoothstep(half(0.03h), half(0.38h), lv);\n"
-     "    xh *= mix(half3(1.0h), half3(1.05h, 1.015h, 0.94h), hi * vib * half(0.55h));\n"
-     "    xh *= mix(half3(1.0h), half3(0.94h, 0.985h, 1.06h), lo * vib * half(0.42h));\n"
-     "    half3 sc = xh * xh * (half(3.0h) - half(2.0h) * xh);\n"
-     "    xh = mix(xh, sc, vib * half(0.14h));\n"
+     "    xh = max(mix(half3(lv), xh, half(1.0h) + vib * half(0.42h) * (half(1.0h) - satv)), half3(0.0h));\n"
+     "    half sunBand = smoothstep(half(0.28h), half(0.95h), lv);\n"
+     "    half shdBand = half(1.0h) - smoothstep(half(0.02h), half(0.36h), lv);\n"
+     "    xh *= mix(half3(1.0h), half3(1.07h, 1.02h, 0.92h), sunBand * (half(0.35h) + vib * half(0.40h)));\n"
+     "    xh *= mix(half3(1.0h), half3(0.91h, 0.97h, 1.09h), shdBand * (half(0.30h) + vib * half(0.35h)));\n"
+     "    half3 t = xh / (xh + half3(0.88h));\n"
+     "    half tl = dot(t, half3(0.2126h, 0.7152h, 0.0722h));\n"
+     "    half hiDesat = smoothstep(half(0.65h), half(0.98h), tl);\n"
+     "    t = mix(t, half3(tl), hiDesat * half(0.35h));\n"
+     "    half3 sc = t * t * (half(3.0h) - half(2.0h) * t);\n"
+     "    filmic = saturate(mix(t, sc, half(0.32h) + vib * half(0.22h)));\n"
+     "  } else {\n"
+     "    if (vib > half(0.0h)) {\n"
+     "      half lv = dot(xh, half3(0.2126h, 0.7152h, 0.0722h));\n"
+     "      half mxv = max(xh.r, max(xh.g, xh.b));\n"
+     "      half mnv = min(xh.r, min(xh.g, xh.b));\n"
+     "      half satv = (mxv - mnv) / max(mxv, half(1e-3h));\n"
+     "      xh = max(mix(half3(lv), xh, half(1.0h) + vib * half(0.32h) * (half(1.0h) - satv)), half3(0.0h));\n"
+     "      half hi = smoothstep(half(0.32h), half(0.90h), lv);\n"
+     "      half lo = half(1.0h) - smoothstep(half(0.03h), half(0.38h), lv);\n"
+     "      xh *= mix(half3(1.0h), half3(1.05h, 1.015h, 0.94h), hi * vib * half(0.55h));\n"
+     "      xh *= mix(half3(1.0h), half3(0.94h, 0.985h, 1.06h), lo * vib * half(0.42h));\n"
+     "      half3 sc = xh * xh * (half(3.0h) - half(2.0h) * xh);\n"
+     "      xh = mix(xh, sc, vib * half(0.14h));\n"
+     "    }\n"
+     "    filmic = saturate((xh * fma(half(2.51h), xh, half(0.03h))) / fma(xh, fma(half(2.43h), xh, half(0.59h)), half(0.14h)));\n"
      "  }\n"
-     "  half3 filmic = saturate((xh * fma(half(2.51h), xh, half(0.03h))) / fma(xh, fma(half(2.43h), xh, half(0.59h)), half(0.14h)));\n"
      "  float3 rgb = saturate(float3(filmic));\n"
      "  float a = saturate(float(sh.a));\n"
      "  float n = float(dtex.read((c + g.dither.xy) & 63u).x) * g.tone.z;\n"
@@ -18139,10 +18257,19 @@ static bool draw_grade_fast(PMDevice *d, id<MTLRenderCommandEncoder> e, id<MTLTe
     fu.coolDelta[1] = g[7] * (g[5] - 1.0f);
     fu.coolDelta[2] = g[7] * (g[6] - 1.0f);
     fu.coolDelta[3] = g[0] > 1.12f ? g[0] - 1.12f : 0.0f;
+    int engineId = g[11] >= 3.99f ? 2 : (g[11] >= 1.99f ? 1 : 0);
+    float macExp = engineId == 2 ? (g[11] - 4.0f) : (engineId == 1 ? (g[11] - 2.0f) : g[11]);
+    if (macExp < 0.1f) macExp = 1.0f;
+    float vibVal = getenv("PM_VIBRANT_OFF") ? 0.0f : g[9];
+    float warmVal = g[10];
+    fu.wb[0] *= (1.0f + warmVal * 0.45f) * macExp;
+    fu.wb[1] *= (1.0f + warmVal * 0.12f) * macExp;
+    fu.wb[2] *= (1.0f - warmVal * 0.32f) * macExp;
     fu.tone[0] = cExp;
     fu.tone[1] = cExp * 1.3219280948873624f;
     fu.tone[2] = resolveAmp;
-    fu.tone[3] = getenv("PM_VIBRANT_OFF") ? 0.0f : 0.75f;
+    // Encoding in tone.w: [0..1.9] Pure Metal, negative MacShade Original, [10 + vib] Complementary Reimagined (Metal)
+    fu.tone[3] = engineId == 2 ? (10.0f + vibVal) : (engineId == 1 ? -(vibVal + 0.001f) : vibVal);
     uint32_t h = grade_pcg(resolveFrame);
     fu.dither[0] = h & 63u;
     fu.dither[1] = (h >> 8) & 63u;
@@ -18322,7 +18449,7 @@ PM_EXPORT int pm_shaders_resolve_graded(PMDevice *d, void *srcView, void *dstVie
         d->shLightFresh = d->shCloudFresh = d->shAtSnapFresh = 0; // phase 9: the frame ends; marks the atmosphere pass did not consume never reach the next frame
         if (grade) {
             bool ok = true;
-            for (int i = 0; i < 12; i++) ok = ok && isfinite(grade[i]) && grade[i] >= 0.0f && grade[i] <= 4.0f;
+            for (int i = 0; i < 12; i++) ok = ok && isfinite(grade[i]) && grade[i] >= 0.0f && grade[i] <= (i == 11 ? 8.0f : 4.0f);
             if (ok) {
                 memcpy(d->shGrade, grade, sizeof(d->shGrade));
                 d->shGradeOn = 1;

@@ -249,7 +249,26 @@ public final class AtmosModel {
         o = vec4(out, o, hazeColor[0], hazeColor[1], hazeColor[2], clamp(fogColor[3], 0.0, 1.0));
         o = vec4(out, o, glow[0], glow[1], glow[2], glowG);
         o = vec4(out, o, sunDir[0], sunDir[1], sunDir[2], shaftStrength());
-        o = vec4(out, o, sunColor[0], sunColor[1], sunColor[2], SHAFT_DECAY);
+        double scR = sunColor[0], scG = sunColor[1], scB = sunColor[2];
+        if (io.github.imcinq.puremetal.macshade.MacShadeTuning.shaderEngine()
+            == io.github.imcinq.puremetal.macshade.MacShadeTuning.ShaderEngine.COMPLEMENTARY_REIMAGINED) {
+            // Rewritten from Complementary Reimagined lightAndAmbientColors.glsl (COMPOSITE1 shaft colors)
+            double t = SunModel.lookBlend(sunElevation);
+            double tShaft = t * t;
+            double invNoon = 1.0 - t;
+            double sR = Math.pow(0.62, 1.5 + invNoon) * 6.8;
+            double sG = Math.pow(0.39, 1.5 + invNoon) * 6.8;
+            double sB = Math.pow(0.24, 1.5 + invNoon) * 6.8;
+            double crR = sR + (0.4 - sR) * tShaft;
+            double crG = sG + (0.75 - sG) * tShaft;
+            double crB = sB + (1.3 - sB) * tShaft;
+            double lum = Math.max(0.2126 * crR + 0.7152 * crG + 0.0722 * crB, 1e-4);
+            double srcLum = Math.max(0.2126 * scR + 0.7152 * scG + 0.0722 * scB, 1e-4);
+            scR = (crR / lum) * srcLum;
+            scG = (crG / lum) * srcLum;
+            scB = (crB / lum) * srcLum;
+        }
+        o = vec4(out, o, scR, scG, scB, SHAFT_DECAY);
         o = vec4(out, o, fog[0], Math.max(fog[1], fog[0] + 1.0e-3), fog[2], Math.max(fog[3], fog[2] + 1.0e-3));
         double macBloom = BLOOM_STRENGTH * io.github.imcinq.puremetal.macshade.MacShadeTurbo.bloomBoost() * io.github.imcinq.puremetal.macshade.MacShadeTuning.bloomStrengthMul();
         double macRadius = Math.clamp(BLOOM_RADIUS * io.github.imcinq.puremetal.macshade.MacShadeTurbo.bloomRadiusBoost() * io.github.imcinq.puremetal.macshade.MacShadeTuning.bloomRadiusMul(), 0.2, 0.95);

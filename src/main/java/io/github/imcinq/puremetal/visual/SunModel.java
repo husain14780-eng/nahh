@@ -120,6 +120,25 @@ public final class SunModel {
     /** Sun color by elevation: orange near the horizon, near white high up. */
     static void sunColor(final double elevationDegrees, final double[] out) {
         double t = lookBlend(elevationDegrees);
+        if (io.github.imcinq.puremetal.macshade.MacShadeTuning.shaderEngine()
+            == io.github.imcinq.puremetal.macshade.MacShadeTuning.ShaderEngine.COMPLEMENTARY_REIMAGINED) {
+            // Rewritten directly from Complementary Reimagined lightAndAmbientColors.glsl
+            double invNoon = 1.0 - t;
+            double sr = Math.pow(0.64, 1.5 + invNoon) * 5.0;
+            double sg = Math.pow(0.45, 1.5 + invNoon) * 5.0;
+            double sb = Math.pow(0.30, 1.5 + invNoon) * 5.0;
+            double nr = 0.65 * 2.05;
+            double ng = 0.55 * 2.05;
+            double nb = 0.375 * 2.05;
+            double r = sr + (nr - sr) * t;
+            double g = sg + (ng - sg) * t;
+            double b = sb + (nb - sb) * t;
+            double lum = Math.max(0.2126 * r + 0.7152 * g + 0.0722 * b, 1e-4);
+            out[0] = r / lum;
+            out[1] = g / lum;
+            out[2] = b / lum;
+            return;
+        }
         for (int i = 0; i < 3; i++) {
             out[i] = SUN_LOW[i] + (SUN_HIGH[i] - SUN_LOW[i]) * t;
         }
@@ -134,6 +153,16 @@ public final class SunModel {
     static void ambient(final double elevationDegrees, final double[] out) {
         double t = lookBlend(elevationDegrees);
         double level = AMB_LEVEL_LOW + (AMB_LEVEL_HIGH - AMB_LEVEL_LOW) * t;
+        if (io.github.imcinq.puremetal.macshade.MacShadeTuning.shaderEngine()
+            == io.github.imcinq.puremetal.macshade.MacShadeTuning.ShaderEngine.COMPLEMENTARY_REIMAGINED) {
+            // Rewritten directly from Complementary Reimagined lightAndAmbientColors.glsl (sunsetClearAmbientColor vs noonClearAmbientColor)
+            double nr = 1.0, ng = 1.0, nb = 1.0;
+            double sr = 1.21 * 0.95, sg = 0.92 * 0.95, sb = 0.76 * 0.95;
+            out[0] = (AMB_LOW[0] + (AMB_HIGH[0] - AMB_LOW[0]) * t) * (sr + (nr - sr) * t) * level;
+            out[1] = (AMB_LOW[1] + (AMB_HIGH[1] - AMB_LOW[1]) * t) * (sg + (ng - sg) * t) * level;
+            out[2] = (AMB_LOW[2] + (AMB_HIGH[2] - AMB_LOW[2]) * t) * (sb + (nb - sb) * t) * level;
+            return;
+        }
         for (int i = 0; i < 3; i++) {
             out[i] = (AMB_LOW[i] + (AMB_HIGH[i] - AMB_LOW[i]) * t) * level;
         }
