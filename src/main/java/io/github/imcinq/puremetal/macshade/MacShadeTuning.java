@@ -594,6 +594,17 @@ public final class MacShadeTuning {
         return p == null ? null : p.getProperty(key);
     }
 
+    private static <E extends Enum<E>> E parseEnum(final String value, final E fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            return Enum.valueOf(fallback.getDeclaringClass(), value.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ignored) {
+            return fallback;
+        }
+    }
+
     // --- Complementary Unbound getters/setters ---
     public static int compTonemapContrast() { return compTonemapContrast; }
     public static void setCompTonemapContrast(final int v) {
